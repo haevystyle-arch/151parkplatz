@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Dienstparkplatz</title>
+<title>JBA Parkplatz</title>
 <style>
 :root{box-sizing:border-box;--bg:#e9ecef;--card:#fff;--ink:#17202a;--mut:#5b6673;--line:#c9d0d8;--blue:#1256a8;--frei:#1d7a46;--zu:#b3261e;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#14181d;--card:#1f252c;--ink:#eef1f4;--mut:#a3adb9;--line:#3a434e;--blue:#3d86d9;--frei:#2c9a5c;--zu:#d9483f;color-scheme:dark}}
@@ -32,11 +32,38 @@ li{display:flex;justify-content:space-between;gap:10px;align-items:center;backgr
 li span{overflow-wrap:anywhere}
 li button{font:inherit;background:none;border:1px solid var(--line);color:var(--ink);border-radius:6px;padding:6px 10px}
 #msg{min-height:1.4em;font-weight:600}
+
+:root{--bg:#fff;--card:#fff;--ink:#000;--mut:#333;--line:#000;--blue:#d6006d;--frei:#19c3c9;--zu:#d6006d;color-scheme:light}
+h1{border-bottom:5px solid #19c3c9;padding-bottom:10px}
+h1 b{background:#d6006d}
+h2{background:#000;color:#fff;padding:8px 12px;border-left:8px solid #d6006d;border-radius:4px}
+input{border:2px solid #000}
+input:focus,button:focus-visible{outline:3px solid #19c3c9;outline-offset:2px}
+#platz{color:#000;border:4px solid #000;outline:0}
+#platz.zu{color:#fff}
+#sw{color:inherit}
+#sw i{background:#000}
+button.go{border:2px solid #000}
+#wa{background:#19c3c9;color:#000}
+li{border:2px solid #000;border-left:8px solid #19c3c9}
+
+:root{--bg:#000;--card:#111;--ink:#fff;--mut:#fff;--line:#fff;color-scheme:dark}
+body{background:transparent}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(circle at 22% 53%,#19c3c9 4px,transparent 5px),radial-gradient(circle at 12% 71%,#d6006d 2px,transparent 3px),radial-gradient(circle at 49% 77%,#19c3c9 2px,transparent 3px),radial-gradient(circle at 67% 30%,#d6006d 2px,transparent 3px),radial-gradient(circle at 14% 58%,#19c3c9 2px,transparent 3px),radial-gradient(circle at 11% 33%,#d6006d 6px,transparent 7px),radial-gradient(circle at 73% 57%,#19c3c9 2px,transparent 3px),radial-gradient(circle at 75% 18%,#d6006d 2px,transparent 3px),radial-gradient(circle at 83% 83%,#19c3c9 3px,transparent 4px),radial-gradient(circle at 10% 76%,#d6006d 10px,transparent 11px),radial-gradient(circle at 53% 9%,#19c3c9 10px,transparent 11px),radial-gradient(circle at 8% 74%,#d6006d 3px,transparent 4px),radial-gradient(circle at 40% 56%,#19c3c9 3px,transparent 4px),radial-gradient(circle at 72% 18%,#d6006d 3px,transparent 4px),radial-gradient(circle at 42% 74%,#19c3c9 10px,transparent 11px),radial-gradient(circle at 16% 77%,#d6006d 3px,transparent 4px),radial-gradient(circle at 84% 27%,#19c3c9 10px,transparent 11px),radial-gradient(circle at 15% 73%,#d6006d 4px,transparent 5px),radial-gradient(circle at 75% 10%,#19c3c9 2px,transparent 3px),radial-gradient(circle at 29% 66%,#d6006d 10px,transparent 11px),radial-gradient(circle at 57% 43%,#19c3c9 10px,transparent 11px),radial-gradient(circle at 77% 61%,#d6006d 6px,transparent 7px),radial-gradient(circle at 41% 34%,#19c3c9 4px,transparent 5px),radial-gradient(circle at 92% 34%,#d6006d 3px,transparent 4px),radial-gradient(circle at 76% 41%,#19c3c9 2px,transparent 3px),radial-gradient(circle at 66% 46%,#d6006d 10px,transparent 11px)}
+html{background:#000}
+label,#msg{text-shadow:0 0 4px #000,0 0 4px #000}
+h1,h2{color:#fff}
+h2{background:#111}
+input{border-color:#19c3c9}
+#platz{border-color:#fff}
+#wa{color:#000}
+li{border-color:#fff;border-left-color:#19c3c9}
 </style>
 </head>
 <body>
 <main>
-<h1><b>P</b> Dienstparkplatz</h1>
+<img src="https://www.jugendberufsagentur-koblenz.de/wp-content/uploads/2023/08/cropped-cropped-Header.png" alt="Jugendberufsagentur Koblenz" style="display:block;width:100%;height:auto;background:#fff;border-radius:8px" onerror="this.remove()">
+<h1><b>P</b> JBA Parkplatz</h1>
 <label for="name">Dein Name</label><input id="name" maxlength="40" autocomplete="name">
 <label for="code">Team-Code</label><input id="code" type="password">
 <p id="msg" role="status">Verbinde …</p>
@@ -44,7 +71,8 @@ li button{font:inherit;background:none;border:1px solid var(--line);color:var(--
 <div id="titel">…</div><div id="info"></div>
 <button id="sw" role="switch" aria-checked="false" disabled><i></i><span>Ich stehe jetzt auf dem Platz</span></button>
 </section>
-<h2>Termin reservieren</h2>
+<button class="go" id="wa" hidden>Der Gruppe per WhatsApp Bescheid geben</button>
+<h2>Parkplatz reservieren</h2>
 <label for="tag">Datum</label><input type="date" id="tag">
 <div class="zeit"><div><label for="von">Von</label><input type="time" id="von" value="08:00"></div><div><label for="bis">Bis</label><input type="time" id="bis" value="12:00"></div></div>
 <button class="go" id="res" disabled>Reservieren</button>
@@ -103,9 +131,15 @@ function zeichne(){
 }
 $("sw").onclick=async()=>{
  const n=name();if(!n)return;
+ const belegen=!status.belegt;
  $("sw").disabled=true;
- await api({aktion:"schalter",belegt:!status.belegt,name:n});
+ const ok=await api({aktion:"schalter",belegt:belegen,name:n});
  $("sw").disabled=false;
+ if(ok){
+  $("wa").hidden=false;
+  const text="JBA Parkplatz: "+(belegen?n+" hat den Parkplatz belegt.":"Der Parkplatz ist wieder frei.");
+  $("wa").onclick=()=>{$("wa").hidden=true;location.href="https://wa.me/?text="+encodeURIComponent(text)};
+ }
 };
 $("res").onclick=async()=>{
  const n=name(),d=$("tag").value,v=$("von").value,b=$("bis").value;
