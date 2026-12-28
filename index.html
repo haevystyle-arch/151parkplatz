@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Dienstparkplatz</title>
+<style>
+:root{box-sizing:border-box;--bg:#e9ecef;--card:#fff;--ink:#17202a;--mut:#5b6673;--line:#c9d0d8;--blue:#1256a8;--frei:#1d7a46;--zu:#b3261e;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#14181d;--card:#1f252c;--ink:#eef1f4;--mut:#a3adb9;--line:#3a434e;--blue:#3d86d9;--frei:#2c9a5c;--zu:#d9483f;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#14181d;--card:#1f252c;--ink:#eef1f4;--mut:#a3adb9;--line:#3a434e;--blue:#3d86d9;--frei:#2c9a5c;--zu:#d9483f;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif}
+main{max-width:520px;margin:auto;padding:16px}
+h1{font-size:1.3rem;display:flex;gap:10px;align-items:center}
+h1 b{background:var(--blue);color:#fff;border-radius:6px;padding:0 10px}
+h2{font-size:1.05rem;margin:28px 0 8px}
+label{display:block;font-size:.9rem;color:var(--mut);margin-top:10px}
+input{width:100%;min-width:0;font:inherit;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
+#platz{margin-top:14px;border-radius:14px;padding:22px;background:var(--frei);color:#fff;border:6px solid #fff;outline:2px solid var(--line)}
+#platz.zu{background:var(--zu)}
+#titel{font-size:2.4rem;font-weight:800}
+#sw{display:flex;align-items:center;gap:12px;margin-top:16px;background:none;border:0;color:#fff;font:600 1rem system-ui;padding:0;cursor:pointer}
+#sw i{width:64px;height:36px;border-radius:18px;background:#0006;position:relative;flex:none}
+#sw i:after{content:"";position:absolute;top:4px;left:4px;width:28px;height:28px;border-radius:50%;background:#fff;transition:left .2s}
+#sw[aria-checked=true] i:after{left:32px}
+.zeit{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+button.go{width:100%;margin-top:14px;padding:12px;font:600 1rem system-ui;border:0;border-radius:8px;background:var(--blue);color:#fff;cursor:pointer}
+button:disabled{opacity:.5}
+ul{list-style:none;padding:0;margin:0}
+li{display:flex;justify-content:space-between;gap:10px;align-items:center;background:var(--card);border-left:5px solid var(--blue);padding:10px 12px;margin-bottom:8px;border-radius:6px}
+li span{overflow-wrap:anywhere}
+li button{font:inherit;background:none;border:1px solid var(--line);color:var(--ink);border-radius:6px;padding:6px 10px}
+#msg{min-height:1.4em;font-weight:600}
+</style>
+</head>
+<body>
+<main>
+<h1><b>P</b> Dienstparkplatz</h1>
+<label for="name">Dein Name</label><input id="name" maxlength="40" autocomplete="name">
+<label for="code">Team-Code</label><input id="code" type="password">
+<p id="msg" role="status">Verbinde …</p>
+<section id="platz">
+<div id="titel">…</div><div id="info"></div>
+<button id="sw" role="switch" aria-checked="false" disabled><i></i><span>Ich stehe jetzt auf dem Platz</span></button>
+</section>
+<h2>Termin reservieren</h2>
+<label for="tag">Datum</label><input type="date" id="tag">
+<div class="zeit"><div><label for="von">Von</label><input type="time" id="von" value="08:00"></div><div><label for="bis">Bis</label><input type="time" id="bis" value="12:00"></div></div>
+<button class="go" id="res" disabled>Reservieren</button>
+<h2>Kommende Reservierungen</h2>
+<ul id="liste"></ul>
+</main>
+<script>
+// Hier die Web-App-URL aus Google Apps Script eintragen:
+const API_URL="HIER_URL_EINFUEGEN";
+
+const $=id=>document.getElementById(id);
+const pad=n=>String(n).padStart(2,"0");
+const heute=()=>{const d=new Date();return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())};
+const uhr=()=>{const d=new Date();return pad(d.getHours())+":"+pad(d.getMinutes())};
+const datum=s=>new Date(s+"T12:00").toLocaleDateString("de-DE",{weekday:"short",day:"2-digit",month:"2-digit"});
+const say=t=>$("msg").textContent=t;
+let status={},res=[],nr=0;
+
+for(const f of ["name","code"]){
+ try{$(f).value=localStorage.getItem("park-"+f)||""}catch(e){}
+ $(f).onchange=()=>{try{localStorage.setItem("park-"+f,$(f).value.trim())}catch(e){}if(f==="code")api({aktion:"laden"})};
+}
+$("tag").value=$("tag").min=heute();
+function name(){const n=$("name").value.trim();if(!n){say("Bitte zuerst deinen Namen eintragen.");$("name").focus()}return n}
+
+async function api(daten){
+ const meine=++nr;
+ if(!$("code").value.trim()){say("Bitte den Team-Code eintragen.");return}
+ try{
+  const r=await fetch(API_URL,{method:"POST",body:JSON.stringify({...daten,code:$("code").value.trim()})});
+  const j=await r.json();
+  if(j.fehler){say(j.fehler);return}
+  if(meine!==nr)return true;
+  status=j.status;res=j.res.sort((a,b)=>(a.datum+a.von).localeCompare(b.datum+b.von));
+  $("sw").disabled=$("res").disabled=false;say("");zeichne();return true;
+ }catch(e){say("Keine Verbindung. Bitte erneut versuchen.")}
+}
+function zeichne(){
+ const t=heute(),u=uhr();
+ const jetzt=res.find(r=>r.datum===t&&r.von<=u&&u<r.bis);
+ const zu=!!status.belegt;
+ $("platz").className=zu||jetzt?"zu":"";
+ $("titel").textContent=zu?"Besetzt":jetzt?"Reserviert":"Frei";
+ let info="";
+ if(zu)info=status.name+" steht dort seit "+new Date(status.seit).toLocaleString("de-DE",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});
+ else if(jetzt)info="für "+jetzt.name+" bis "+jetzt.bis+" Uhr";
+ else{const n=res.find(r=>r.datum===t&&r.von>u);info=n?"Nächste Reservierung heute ab "+n.von+" Uhr ("+n.name+")":"Heute nichts mehr reserviert"}
+ $("info").textContent=info;
+ $("sw").setAttribute("aria-checked",zu);
+ $("liste").replaceChildren(...res.filter(r=>r.datum>t||(r.datum===t&&r.bis>u)).map(r=>{
+  const li=document.createElement("li"),s=document.createElement("span"),b=document.createElement("button");
+  s.textContent=datum(r.datum)+", "+r.von+"–"+r.bis+" Uhr: "+r.name;
+  b.textContent="Löschen";
+  b.onclick=()=>{if(confirm("Reservierung wirklich löschen?"))api({aktion:"loeschen",id:r.id})};
+  li.append(s,b);return li}));
+}
+$("sw").onclick=async()=>{
+ const n=name();if(!n)return;
+ $("sw").disabled=true;
+ await api({aktion:"schalter",belegt:!status.belegt,name:n});
+ $("sw").disabled=false;
+};
+$("res").onclick=async()=>{
+ const n=name(),d=$("tag").value,v=$("von").value,b=$("bis").value;
+ if(!n)return;
+ if(!d||!v||!b||v>=b)return say("Bitte Datum wählen; „Bis“ muss nach „Von“ liegen.");
+ if(d<heute()||(d===heute()&&b<=uhr()))return say("Dieser Zeitraum ist schon vorbei.");
+ $("res").disabled=true;
+ if(await api({aktion:"reservieren",name:n,datum:d,von:v,bis:b}))say("Reserviert.");
+ $("res").disabled=false;
+};
+api({aktion:"laden"});
+setInterval(()=>{if(!document.hidden)api({aktion:"laden"})},30000);
+</script>
+</body>
+</html>
