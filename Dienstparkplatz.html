@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Dienstparkplatz</title>
+<meta name="claude:search" content="Belegungsplan für einen gemeinsamen Dienstparkplatz. Das Team reserviert Termine und schaltet den Platz bei spontaner Nutzung auf besetzt oder wieder frei.">
+<style>
+:root{box-sizing:border-box;--bg:#e9ecef;--card:#fff;--ink:#17202a;--mut:#5b6673;--line:#c9d0d8;--blue:#1256a8;--frei:#1d7a46;--zu:#b3261e;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#14181d;--card:#1f252c;--ink:#eef1f4;--mut:#a3adb9;--line:#3a434e;--blue:#3d86d9;--frei:#2c9a5c;--zu:#d9483f;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#14181d;--card:#1f252c;--ink:#eef1f4;--mut:#a3adb9;--line:#3a434e;--blue:#3d86d9;--frei:#2c9a5c;--zu:#d9483f;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif}
+main{max-width:520px;margin:auto;padding:16px}
+h1{font-size:1.3rem;display:flex;gap:10px;align-items:center}
+h1 b{background:var(--blue);color:#fff;border-radius:6px;padding:0 10px}
+h2{font-size:1.05rem;margin:28px 0 8px}
+label{display:block;font-size:.9rem;color:var(--mut);margin-top:10px}
+input{width:100%;min-width:0;font:inherit;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
+#platz{margin-top:14px;border-radius:14px;padding:22px;background:var(--frei);color:#fff;border:6px solid #fff;outline:2px solid var(--line)}
+#platz.zu{background:var(--zu)}
+#titel{font-size:2.4rem;font-weight:800}
+#sw{display:flex;align-items:center;gap:12px;margin-top:16px;background:none;border:0;color:#fff;font:600 1rem system-ui;padding:0;cursor:pointer}
+#sw i{width:64px;height:36px;border-radius:18px;background:#0006;position:relative;flex:none}
+#sw i:after{content:"";position:absolute;top:4px;left:4px;width:28px;height:28px;border-radius:50%;background:#fff;transition:left .2s}
+#sw[aria-checked=true] i:after{left:32px}
+.zeit{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+button.go{width:100%;margin-top:14px;padding:12px;font:600 1rem system-ui;border:0;border-radius:8px;background:var(--blue);color:#fff;cursor:pointer}
+button:disabled{opacity:.5}
+ul{list-style:none;padding:0;margin:0}
+li{display:flex;justify-content:space-between;gap:10px;align-items:center;background:var(--card);border-left:5px solid var(--blue);padding:10px 12px;margin-bottom:8px;border-radius:6px}
+li span{overflow-wrap:anywhere}
+li button{font:inherit;background:none;border:1px solid var(--line);color:var(--ink);border-radius:6px;padding:6px 10px}
+#msg{min-height:1.4em;font-weight:600}
+</style>
+</head>
+<body>
+<main>
+<h1><b>P</b> Dienstparkplatz</h1>
+<label for="name">Dein Name</label><input id="name" maxlength="40" autocomplete="name">
+<p id="msg" role="status">Verbinde …</p>
+<section id="platz">
+<div id="titel">…</div><div id="info"></div>
+<button id="sw" role="switch" aria-checked="false" disabled><i></i><span>Ich stehe jetzt auf dem Platz</span></button>
+</section>
+<h2>Termin reservieren</h2>
+<label for="tag">Datum</label><input type="date" id="tag">
+<div class="zeit"><div><label for="von">Von</label><input type="time" id="von" value="08:00"></div><div><label for="bis">Bis</label><input type="time" id="bis" value="12:00"></div></div>
+<button class="go" id="res" disabled>Reservieren</button>
+<h2>Kommende Reservierungen</h2>
+<ul id="liste"></ul>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const pad=n=>String(n).padStart(2,"0");
+const heute=()=>{const d=new Date();return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())};
+const uhr=()=>{const d=new Date();return pad(d.getHours())+":"+pad(d.getMinutes())};
+const datum=s=>new Date(s+"T12:00").toLocaleDateString("de-DE",{weekday:"short",day:"2-digit",month:"2-digit"});
+const say=t=>$("msg").textContent=t;
+let db,status={},res=[];
+try{$("name").value=localStorage.getItem("name")||""}catch(e){}
+$("name").onchange=()=>{try{localStorage.setItem("name",$("name").value.trim())}catch(e){}};
+$("tag").value=$("tag").min=heute();
+function name(){const n=$("name").value.trim();if(!n){say("Bitte zuerst deinen Namen eintragen.");$("name").focus()}return n}
+function zeichne(){
+ const t=heute(),u=uhr();
+ const jetzt=res.find(r=>r.datum===t&&r.von<=u&&u<r.bis);
+ const zu=!!status.belegt;
+ $("platz").className=zu||jetzt?"zu":"";
+ $("titel").textContent=zu?"Besetzt":jetzt?"Reserviert":"Frei";
+ let info="";
+ if(zu)info=status.name+" steht dort seit "+new Date(status.seit).toLocaleString("de-DE",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});
+ else if(jetzt)info="für "+jetzt.name+" bis "+jetzt.bis+" Uhr";
+ else{const n=res.find(r=>r.datum===t&&r.von>u);info=n?"Nächste Reservierung heute ab "+n.von+" Uhr ("+n.name+")":"Heute nichts mehr reserviert"}
+ $("info").textContent=info;
+ $("sw").setAttribute("aria-checked",zu);
+ $("liste").replaceChildren(...res.filter(r=>r.datum>t||(r.datum===t&&r.bis>u)).map(r=>{
+  const li=document.createElement("li"),s=document.createElement("span"),b=document.createElement("button");
+  s.textContent=datum(r.datum)+", "+r.von+"–"+r.bis+" Uhr: "+r.name;
+  b.textContent="Löschen";
+  b.onclick=()=>{if(b.textContent==="Löschen"){b.textContent="Wirklich löschen?";return}db.doc("reservierungen/"+r.id).delete().catch(fehler)};
+  li.append(s,b);return li}));
+ if(!$("liste").children.length){const li=document.createElement("li");li.textContent="Noch keine Termine. Reserviere oben den ersten.";$("liste").append(li)}
+}
+function fehler(){say("Das hat nicht geklappt. Prüfe Verbindung und Schreibrecht (Freigabe als Mitwirkende).")}
+$("sw").onclick=async()=>{
+ const n=name();if(!n)return;
+ $("sw").disabled=true;
+ try{await db.doc("status/platz").set(status.belegt?{belegt:false}:{belegt:true,name:n,seit:Date.now()});say("")}catch(e){fehler()}
+ $("sw").disabled=false;
+};
+$("res").onclick=async()=>{
+ const n=name(),d=$("tag").value,v=$("von").value,b=$("bis").value;
+ if(!n)return;
+ if(!d||!v||!b||v>=b)return say("Bitte Datum wählen; „Bis“ muss nach „Von“ liegen.");
+ if(d<heute()||(d===heute()&&b<=uhr()))return say("Dieser Zeitraum ist schon vorbei.");
+ $("res").disabled=true;
+ try{
+  const l=await db.doc("locks/buchung").acquire({holder:Math.random().toString(36).slice(2),ttlMs:5000});
+  if(!l.acquired)say("Gerade bucht jemand anderes. Bitte in ein paar Sekunden erneut tippen.");
+  else{
+   const snap=await db.collection("reservierungen").get();
+   const k=snap.docs.map(x=>x.data()).find(r=>r.datum===d&&v<r.bis&&b>r.von);
+   if(k)say("Überschneidung: "+k.name+", "+k.von+"–"+k.bis+" Uhr.");
+   else{await db.collection("reservierungen").add({name:n,datum:d,von:v,bis:b});say("Reserviert: "+datum(d)+", "+v+"–"+b+" Uhr.")}
+  }
+ }catch(e){fehler()}
+ $("res").disabled=false;
+};
+(async()=>{
+ db=window.claude?await window.claude.use("db"):null;
+ if(!db)return say("Gemeinsame Daten sind hier nicht verfügbar. Bitte angemeldet öffnen.");
+ const warte=setTimeout(()=>say("Daten noch nicht erreichbar …"),10000);
+ db.doc("status/platz").onSnapshot(s=>{status=s.data()||{};if(!s.metadata.fromCache){clearTimeout(warte);say("");$("sw").disabled=false}zeichne()},fehler);
+ db.collection("reservierungen").onSnapshot(q=>{res=q.docs.map(x=>({...x.data(),id:x.id})).sort((a,b)=>(a.datum+a.von).localeCompare(b.datum+b.von));if(!q.metadata.fromCache)$("res").disabled=false;zeichne()},fehler);
+ setInterval(zeichne,30000);
+})();
+</script>
+</body>
+</html>
